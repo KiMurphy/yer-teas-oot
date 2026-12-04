@@ -1,0 +1,4 @@
+tools/shots/
+tools/.codes.txt
+__pycache__/
+.DS_Store
