@@ -351,7 +351,7 @@ function renderEnding(){
         <div>The Fear<b>${Math.round(s.fear)}</b></div>
       </div>
       ${e.canWhole ? `<div class="complete"><button class="primary" id="followGerry">Follow Gerry outside</button></div>`
-        : isComplete(found) ? `<div class="complete"><span>All ${ENDINGS.length+1} endings found.</span><button class="primary" id="different">Sunday Funday</button></div>` : ''}
+        : isComplete(found) ? `<div class="complete"><span>All ${ENDINGS.length+1} endings found.</span></div>` : ''}
       <div class="row">${e.canWhole ? '' : '<button class="primary" id="again">Wake up again</button>'}${endingsLink(found)}<button class="ghost" id="shareEnd">Share my ending</button>${sndBtn()}</div>
       <div class="copied" id="shareMsg" aria-live="polite"></div>
       <textarea id="shareText" readonly rows="3" hidden aria-label="Your ending, ready to paste"></textarea>
@@ -389,7 +389,7 @@ function renderEndings(){
       <h2 class="etitle">${n} of ${penTotal(f, animate)} found</h2>
       <div class="ebar"><i style="width:${100*n/totalShown(f)}%"></i></div>
       <ul class="egrid">${ENDINGS.map(x=>card(x,false)).join('')}${f.whole ? card(SECRET,true) : ''}</ul>
-      ${done ? `<div class="complete"><span>The set is complete.</span><button class="primary" id="different">The Next Sunday</button></div>` : ''}
+      ${f.whole || done ? `<div class="complete">${done ? '<span>The set is complete.</span>' : ''}${f.whole ? '<button class="primary" id="different">The Next Sunday</button>' : ''}</div>` : ''}
       <div class="foot">Saved in this browser only. Found endings show the time on the clock when you reached them.</div>
       ${shareBlock()}
       <div class="row"><button class="primary" id="back">${s.back==='ending' ? 'Back' : 'Back to the start'}</button><button class="primary" id="go">Wake up again</button></div>
@@ -401,7 +401,8 @@ function renderEndings(){
   sceneUpdate();
 }
 
-/* Out by the bins: The Whole Story, on its own screen after the dinner. Recorded as found when it's seen. */
+/* Out by the bins: The Whole Story, on its own screen after the dinner. Recorded as found when it's seen.
+   It is the game's real ending, so the next Sunday and the credits follow it, and nothing else unlocks them. */
 function renderWhole(){
   const e = s.ending;
   if (!e.wholeSeen){
@@ -418,11 +419,10 @@ function renderWhole(){
       <div class="tag">The back green</div>
       <h2>The Whole Story</h2>
       ${e.wholeText.map(p=>`<p>${p}</p>`).join('')}
-      ${isComplete(found) ? `<div class="complete"><span>All ${ENDINGS.length+1} endings found.</span><button class="primary" id="different">Sunday Funday</button></div>` : ''}
-      <div class="row"><button class="primary" id="again">Wake up again</button>${endingsLink(found)}${sndBtn()}</div>
+      <div class="row"><button class="primary" id="nextSunday">The Next Sunday</button>${endingsLink(found)}${sndBtn()}</div>
     </section>`;
-  const dif=document.getElementById('different'); if (dif) dif.onclick=()=>{ s.screen='coda'; save(); };
-  document.getElementById('again').onclick = ()=>{ beginRun(); audioReset(); save(); };
+  /* Hearing Gerry out is the real ending: it goes on to the next Sunday and the credits. */
+  document.getElementById('nextSunday').onclick = ()=>{ s.screen='coda'; save(); };
   bindSnd(); bindFs(); bindEndings(); sceneUpdate();
 }
 

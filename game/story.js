@@ -619,7 +619,7 @@ const ENDINGS = [
   {id:'shamed',    title:'In a State',              group:'Gran',     line:'She cut your meat up for you.',           hint:"Turn up at Gran's in no fit state."},
 ];
 /* ================= THE NEXT SUNDAY =================
-   Unlocked by finding every ending and the secret. A short coda, then Gran's card. */
+   Follows The Whole Story, the real ending. A short coda, then Gran's card. */
 const CODA = [
   "You wake up in your own bed, which is already a personal best. Actual sheets. An actual pillow.",
   "The light through the blinds is the colour of actual sunlight. Outside, the seagull is screaming about something, but for once it sounds like good news.",

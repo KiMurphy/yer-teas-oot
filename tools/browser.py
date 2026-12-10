@@ -49,7 +49,12 @@ FULL = """async () => {
   s=fresh(9); s.screen='game'; s.scene='walk'; Object.assign(s,{t:13*60+40,head:30,guts:30,fear:20,water:70}); CLUES.forEach(c=>s.f['c_'+c]=1);
   ending('gran'); s.screen='ending'; render(); document.getElementById('followGerry').click(); await new Promise(r=>setTimeout(r,150));
   out.secret=s.screen==='whole' && !!loadFound().whole;
-  s.screen='endings'; render(); const d=document.getElementById('different'); if (d){ d.click(); await new Promise(r=>setTimeout(r,150)); } out.coda=s.screen;
+  /* the Whole Story goes straight on to the next Sunday; the endings screen can replay it */
+  { const n=document.getElementById('nextSunday'); if (n){ n.click(); await new Promise(r=>setTimeout(r,150)); } out.coda=s.screen; }
+  s.screen='endings'; render(); out.replay=!!document.getElementById('different');
+  /* a bad ending never offers the next Sunday, even with every ending found */
+  s=fresh(11); s.screen='game'; s.scene='walk'; ending('boak'); s.screen='ending'; render(); out.badCoda=!!document.getElementById('different') || !!document.getElementById('nextSunday');
+  s.screen='coda'; render();
   const cr=document.getElementById('credits'); if (cr){ cr.click(); await new Promise(r=>setTimeout(r,200)); } out.credits=s.screen;
   s=fresh(); s.screen='title'; render(); out.title=!!document.getElementById('start') || !!document.getElementById('resume');
   return out; }"""
@@ -78,6 +83,7 @@ async def main():
             r = await pg.evaluate(FULL)
             check(not r["fails"] and r["scenes"] >= 57, f"{tag}: every scene and ending draws", f"{r['scenes']} scene views, {r['found']} endings" + (f" -- {r['fails'][0]}" if r["fails"] else ""))
             check(r["secret"] and r["coda"] == "coda" and r["credits"] == "credits" and r["title"], f"{tag}: secret ending, coda, credits, title", "ok" if r["secret"] else r)
+            check(r["replay"] and not r["badCoda"], f"{tag}: next Sunday only after the Whole Story", "ok" if r["replay"] and not r["badCoda"] else r)
             if shots:
                 for sc in ["flat", "street", "centre", "bar", "central", "park", "kgdali", "subway"]:
                     await pg.evaluate("(sc) => { beginRun(); s.scene=sc; s.head=20;s.guts=20;s.fear=20;s.water=70; s.msg=null; save(); }", sc)
