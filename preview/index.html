@@ -64,6 +64,8 @@ button:focus-visible{outline:3px solid var(--stone);outline-offset:2px}
 .meter{display:flex;flex-direction:column;gap:4px;min-width:0}
 .meter .lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .meter .lbl b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* A line under an ending's heading, for the one ending whose card line is a tagline rather than its punchline */
+.esub{margin-top:-6px;font-style:italic;color:var(--muted)}
 .bar{height:8px;background:var(--line);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ink);transition:width .5s ease}
 .meter.warn .bar i{background:var(--danger)}

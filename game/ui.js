@@ -343,6 +343,7 @@ function renderEnding(){
       ${newLine}
       <div class="tag">${e.tag} · ${fmt(s.t)}</div>
       <h2>${e.title}</h2>
+      ${e.subtitle ? `<p class="esub">${e.subtitle}</p>` : ''}
       ${e.text.map(p=>`<p>${p}</p>`).join('')}
       <div class="summary">
         <div>The Heid<b>${Math.round(s.head)}</b></div>

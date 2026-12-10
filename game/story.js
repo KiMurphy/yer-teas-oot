@@ -829,7 +829,7 @@ function ending(kind, extra){
       "Gran's roast was hours ago. You have never felt more rested in your life.");
   }
   if (kind==='tonic'){
-    e.tag='Game over · The flat'; e.title='Tonic Whine';
+    e.tag='Game over · The flat'; e.title='Tonic Whine'; e.subtitle='So sweet and heavy bowfin.';
     e.text.push("You tip the bottle up and finish it. It's sweet and thick and tastes like cough syrup that's been in a fight.",
       "Your heart takes off like a moped. You stand up, sit down, and then lie down again on the exact patch of carpet you got up from.",
       "You wake at seven o'clock at night. The cone is still watching you. On the laptop there are three missed calls from Gran, and then one message: <i>We kept you a plate.</i>");
