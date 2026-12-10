@@ -44,7 +44,7 @@ function tick(dt){
   if (s.water < 30) s.head += dt*TUNE.headDry; else if (s.water < 55) s.head += dt*TUNE.headMid; else if (s.water > 60) s.head -= dt*TUNE.headWet;
   s.water -= dt*TUNE.waterDrain*(s.f.sun ? 1.15 : 1);
   s.guts -= dt*TUNE.gutsDrift;
-  s.fear += s.phone ? -dt*0.03 : dt*0.06;
+  s.fear += s.phone ? -dt*0.03 : dt*(s.morning==='jittery' ? 0.1 : 0.06);   // on a jittery morning the Fear creeps up faster
   const past = a => Math.max(0, Math.min(s.t, GIVE_UP) - Math.max(s.t-dt, a));
   s.fear += (past(13*60) + past(13*60+30) + past(DINNER)) * TUNE.lateFear;
   clampAll();

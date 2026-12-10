@@ -51,25 +51,31 @@ const attentive = (ch, s, n) => {
   const ok = ch.filter(c => !/Lie back|one more|Close your eyes|Hair of the dog|Go back up|Go into|cure|Take him up|into bed|Buckfast/.test(c.label));
   const pool = ok.length ? ok : ch; return pool[Math.floor(prand(n) * pool.length)];
 };
-// Someone who knows the game: hunts all eight clues and gets to Gran's on time...
+// Someone who knows the game: hunts the clues and gets to Gran's on time, reads the morning, and budgets.
+// On a skint morning they keep the bus fare to Cathcart (2.80) back, and if that leaves no subway fare,
+// they walk into town through Kelvingrove and the park instead.
 const expert = (ch, s) => {
   const pick = re => ch.find(c => re.test(c.label));
   const first = list => { for (const p of list) { const c = ch.find(c => c.label.startsWith(p)); if (c) return c; } return null; };
-  if (s.scene === 'flat') { if (!s.f.tap) return pick(/tap water/); return first(['Search the flat', 'Have a shower', 'Take the cone', 'Look at the cone', 'Head out']) || ch[0]; }
+  // paracetamol and Irn-Bru come first; the fare home is kept back only once those are bought
+  const reserve = () => (s.f.para && s.f.bru ? 2.80 : 0) + (s.f._walkIn || s.visits.subway ? 0 : 1.80);
+  const spare = a => s.phone || s.cash - a >= reserve();
+  if (s.scene === 'flat') { if (!s.f.tap) return pick(/tap water/); const c = first(['Search the flat', 'Have a shower', 'Take the cone', 'Look at the cone', 'Head out']) || ch[0];
+    if (/Head out/.test(c.label)) s.f._walkIn = !s.phone && s.cash < 4.5; return c; }
   if (s.scene === 'close') return pick(/out|street/i) || ch[0];
-  // ...and reads the morning: on a jittery one, the fag off the man in the dressing gown is worth having.
   if (s.scene === 'street' && s.morning === 'jittery' && !s.f.fag && s.guts <= 55) { const c = pick(/Bum a fag/); if (c) return c; }
-  if (s.scene === 'street') { if (!s.f._g) return pick(/Greggs/) || ch[0]; if (!s.f._s) return pick(/corner shop/) || ch[0]; return pick(/subway/) || pick(/Kelvingrove/) || ch[0]; }
-  if (s.scene === 'greggs') { const c = !s.f.sroll && pick(/Sausage roll/); if (c) return c; s.f._g = 1; return pick(/Back out/) || ch[0]; }
-  // ...and keeps enough for the subway (1.80) and the chips (2.60) when the jeans were light this morning.
-  const spare = a => s.phone || s.cash - a >= 4.40;
-  if (s.scene === 'shop') { const c = pick(/Irn-Bru/) || (s.guts <= 60 && spare(0.79) && pick(/Paracetamol/)) || (s.guts <= (s.morning === 'delicate' ? 50 : 70) && spare(0.95) && pick(/Bottle of water/)) || pick(/Ask Mr Anwar/); if (c) return c; s.f._s = 1; return pick(/Back out/) || ch[0]; }
+  if (s.scene === 'street') { if (!s.f._g) return pick(/Greggs/) || ch[0]; if (!s.f._s) return pick(/corner shop/) || ch[0];
+    return (s.f._walkIn ? pick(/Kelvingrove/) : pick(/subway/)) || pick(/Kelvingrove/) || ch[0]; }
+  if (s.scene === 'greggs') { const c = !s.f.sroll && spare(1.30) && pick(/Sausage roll/); if (c) return c; s.f._g = 1; return pick(/Back out/) || ch[0]; }
+  if (s.scene === 'shop') { const c = (spare(1.45) && pick(/Irn-Bru/)) || (s.guts <= 70 && spare(0.79) && pick(/Paracetamol/)) || (s.guts <= (s.morning === 'delicate' ? 50 : 70) && spare(0.95) && pick(/Bottle of water/)) || pick(/Ask Mr Anwar/); if (c) return c; s.f._s = 1; return pick(/Back out/) || ch[0]; }
+  if (s.scene === 'kgout') return pick(/into the park/) || ch[0];
+  if (s.scene === 'park') return pick(/Keep walking into town/) || ch[0];
   if (s.scene === 'subway') return pick(/Pull faces/) || ch[0];
-  if (s.scene === 'centre') return (s.guts <= (s.morning === 'delicate' ? 60 : 72) && pick(/poke of chips/)) || first(['Wait on a bench', 'Go into the Lorne', 'Head for Central']) || ch[0];
+  if (s.scene === 'centre') return (s.guts <= (s.morning === 'delicate' ? 60 : 72) && spare(2.60) && pick(/poke of chips/)) || first(['Wait on a bench', 'Go into the Lorne', 'Head for Central', 'Forget the phone']) || ch[0];
   if (s.scene === 'bar') return first(['Ask Davie for a glass', 'Read your messages', 'Look through your photos', 'Thank Davie']) || ch[0];
-  if (s.scene === 'central') { if (!s.f.luco && s.water < 45) { const c = pick(/Lucozade/); if (c) return c; }
+  if (s.scene === 'central') { if (!s.f.luco && s.water < 45 && spare(1.85)) { const c = pick(/Lucozade/); if (c) return c; }
     const tr = pick(/^Get the [0-9]/), wait = tr ? +((tr.note || '').match(/(\d+) min wait/) || [0, 99])[1] : 99;
-    return (wait <= 22 && tr) || pick(/bus/) || tr || ch[0]; }
+    return (wait <= 22 && tr) || pick(/bus/) || tr || pick(/Follow someone/) || ch[0]; }
   if (s.scene === 'train') return (s.guts > 40 ? pick(/Move to the next/) : pick(/Look out the window/)) || ch[0];
   if (s.scene === 'bus') return pick(/Sit downstairs/) || ch[0];
   if (s.scene === 'walk') return pick(/Stand at the gate/) || pick(/doorbell/) || ch[0];
@@ -102,9 +108,10 @@ const defiant = (ch, s, n) => { const on = coneOn(ch); if (on) return on;
   return (pool.length ? pool : ch)[Math.floor(prand(n) * (pool.length || ch.length))]; };
 
 function run(name, policy, N) {
-  const tally = {}, wholes = [], mornings = {};
+  const tally = {}, wholes = [], mornings = {}, pockets = {};
   for (let i = 1; i <= N; i++) { const r = play(policy, i * 7919); tally[r.id] = (tally[r.id] || 0) + 1; if (r.whole) wholes.push(r);
-    const m = mornings[G.s.morning] = mornings[G.s.morning] || { n: 0, gran: 0, best: 0 }; m.n++; if (/^gran/.test(r.id)) m.gran++; if (r.id === 'gran:best') m.best++; }
+    const m = mornings[G.s.morning] = mornings[G.s.morning] || { n: 0, gran: 0, best: 0 }; m.n++; if (/^gran/.test(r.id)) m.gran++; if (r.id === 'gran:best') m.best++;
+    const p = pockets[G.s.f.pocket] = pockets[G.s.f.pocket] || { n: 0, gran: 0, best: 0 }; p.n++; if (/^gran/.test(r.id)) p.gran++; if (r.id === 'gran:best') p.best++; }
   // Runs that end on the Buckfast gamble ('tonic') are set aside: it's an opt-in joke on the first screen,
   // so the difficulty numbers are measured on the days that actually got going.
   const M = N - (tally['tonic'] || 0);
@@ -115,7 +122,7 @@ function run(name, policy, N) {
   // Of the runs the day beat, the share taken by the commonest way to lose.
   const BAD = ['boak', 'collapse', 'fear', 'dry', 'spiral', 'missed', 'whitey', 'shamed', 'coneshame', 'bedrot'];
   const worst = BAD.map(k => [k, pct(k)]).sort((a, b) => b[1] - a[1])[0];
-  return { name, N, tally, pct, bad, best: pct('gran:best'), whole: 100 * wholes.length / Math.max(1, M), mornings, worst: [worst[0], bad ? 100 * worst[1] / bad : 0] };
+  return { name, N, tally, pct, bad, best: pct('gran:best'), whole: 100 * wholes.length / Math.max(1, M), mornings, pockets, worst: [worst[0], bad ? 100 * worst[1] / bad : 0] };
 }
 
 const results = [
@@ -128,7 +135,7 @@ const results = [
   ...['head', 'guts', 'fear', 'water'].map(st => run('Pushing ' + st, pusher(st), 200)),
 ];
 
-const ALL = ['tonic', 'gran:best', 'gran:ok', 'gran:late', 'boak', 'collapse', 'fear', 'dry', 'spiral', 'missed', 'whitey', 'shamed', 'coneshame', 'conehome', 'duke', 'endofline', 'bedrot'];
+const ALL = ['tonic', 'gran:best', 'gran:ok', 'gran:late', 'boak', 'collapse', 'fear', 'dry', 'spiral', 'missed', 'whitey', 'shamed', 'coneshame', 'conehome', 'duke', 'endofline', 'nomans', 'bedrot'];
 console.log('\nPlayer                      best    bad   whole-story   endings seen');
 for (const r of results) console.log(r.name.padEnd(26), r.best.toFixed(0).padStart(4) + '%', r.bad.toFixed(0).padStart(5) + '%', r.whole.toFixed(1).padStart(8) + '%   ', Object.keys(r.tally).sort().join(' '));
 
@@ -147,8 +154,11 @@ const checks = [
   // Every kind of morning can be won: someone who reads it gets to Gran's every time, and mostly at their best.
   ['every morning can be won', Object.values(R['Knows the game'].mornings).every(m => m.gran === m.n && m.best / m.n >= 0.6),
     Object.entries(R['Knows the game'].mornings).sort().map(([k, m]) => k + ' ' + Math.round(100 * m.best / m.n) + '%').join(', ')],
+  // However little is in your jeans, you can still get there, and still at your best at least half the time.
+  ['every pocket can be won', Object.values(R['Knows the game'].pockets).every(m => m.gran === m.n && m.best / m.n >= 0.5),
+    Object.entries(R['Knows the game'].pockets).sort((a, b) => a[0] - b[0]).map(([k, m]) => '£' + (+k).toFixed(2) + ' ' + Math.round(100 * m.best / m.n) + '%').join(', ')],
   // No single way of losing crowds out the rest (the boak used to be a third of all loose-play failures).
-  ['bad endings are a mix (none over 30%)', R['Loosely sensible'].worst[1] <= 30, R['Loosely sensible'].worst[0] + ' ' + R['Loosely sensible'].worst[1].toFixed(0) + '% of losses'],
+  ['bad endings are a mix (none over 30%)',  R['Loosely sensible'].worst[1] <= 30, R['Loosely sensible'].worst[0] + ' ' + R['Loosely sensible'].worst[1].toFixed(0) + '% of losses'],
 ];
 console.log('');
 let fail = 0;

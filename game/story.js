@@ -143,7 +143,7 @@ const MORNINGS = [
   {id:'delicate', w:2, start:{guts:6, head:-6},   line:"Your stomach is doing slow, careful somersaults. Anything greasy is a gamble today."},
   {id:'parched',  w:2, start:{water:-6, guts:-5},  line:"Your tongue is stuck to the roof of your mouth. You could drink the Clyde."},
   {id:'pounding', w:2, start:{head:8, fear:-5},   line:"There's a joiner working away inside your skull, and he's brought his big hammer."},
-  {id:'jittery',  w:2, start:{fear:6, head:-5},   line:"Your heart is going like the clappers and you can't think why. Anything with caffeine in it would make it worse."}
+  {id:'jittery',  w:2, start:{fear:10, head:-5},   line:"Your heart is going like the clappers and you can't think why. Anything with caffeine in it would make it worse."}
 ];
 function morningFor(st){
   const h = k => (Math.imul((st.seed0 ^ Math.imul(k+1, 0x9e3779b9))>>>0, 2654435761)>>>0);
@@ -154,7 +154,7 @@ function morningFor(st){
   for (const k in (m.start||{})) st[k] += m.start[k];
   for (const k of ['head','guts','water','fear']) st[k] = Math.max(5, Math.min(90, st[k]));
   st.morning = m.id;
-  st.f.pocket = [7.95, 8.40, 8.90, 9.60, 10.30][h(5) % 5];  // what the jeans give up when you search the flat
+  st.f.pocket = [3.15, 5.40, 7.95, 8.90, 10.30][h(5) % 5];  // what the jeans give up when you search the flat: sometimes next to nothing
 }
 const morning = () => (s && s.morning) || 'plain';
 const on = id => morning()===id;
@@ -440,6 +440,12 @@ central(){
     {label:'Get a taxi', note:'£17 · card', dt:20, show:()=>s.phone, act(){
       fx({guts:16}); s.f.taxi=true;
       return {ending:'gran', text:"The driver takes Pollokshaws Road like he's late for his own wedding and tells you about his hernia the whole way."};
+    }},
+    /* Free, slow, and one time in four you never come out the other side of Tradeston. */
+    {label:'Walk it', note:'free · over an hour', dt:80, act(){
+      s.f.onFoot = true; fx({water:-16, head:5, guts:3});
+      if (rand() < 0.25) return {ending:'nomans'};
+      return {go:'walk', text:"Over the river, down Eglinton Street, through Pollokshields and Strathbungo, round the edge of Queen's Park. Your feet stop complaining around Battlefield, because they've given up."};
     }}
   ]};
 },
@@ -472,6 +478,7 @@ bus(){
 walk(){
   return {place:'Cathcart', area:'South Side', text:[
     s.f.muirend && !s.f.fromBowls ? "You come back up the hill from Muirend on foot, "+wx("damp to the knees","pink to the ears")+", past the stop you slept through. Gran's bungalow is a few minutes further on, past the old mill, past the church, past the house with the gnomes." :
+    s.f.onFoot ? "You come into Cathcart on foot, past the old mill, past the church, past the house with the gnomes. You have walked from the town centre. You will be telling people this for years." :
     s.f.fromBowls ? "You come down the hill into Cathcart. Gran's bungalow is at the bottom, with its windows lit." : s.f.byBus ? "The bus pulls away and leaves you in a cloud of diesel. Gran's bungalow is a few minutes' walk past the old mill, past the church, past the house with the gnomes." : "Cathcart station. Gran's bungalow is a six-minute walk past the old mill, past the church, past the house with the gnomes.",
     "You can smell the roast from the end of the street. Or you're imagining it.",
     gateCheck()
@@ -649,6 +656,7 @@ const ENDINGS = [
   {id:'duke',      title:'Heid of State',           group:'The cone', line:'Two cones, one Duke.',                    hint:"Wear the cone until it's in charge."},
   {id:'endofline', title:'The End of the Line',     group:'The bus',  line:'A horse in a field, understanding.',       hint:'Give in to the bus.'},
   {id:'tonic',     title:'Tonic Whine',             group:'Pints',    line:'So sweet and heavy bowfin.',              hint:'Finish what you started last night.'},
+  {id:'nomans',    title:"No Man's Land",           group:'On foot',  line:'It fell off the back of a lorry.',          hint:'Walk it. All the way.'},
   {id:'bedrot',    title:'Back in Yer Scratcher',   group:'Bed',      line:'A crack in the ceiling shaped like Arran.', hint:'Give up on the day. Properly.'},
   {id:'shamed',    title:'In a State',              group:'Gran',     line:'She cut your meat up for you.',           hint:"Turn up at Gran's in no fit state."},
 ];
@@ -867,6 +875,13 @@ function ending(kind, extra){
     e.text.push("You tip the bottle up and finish it. It's sweet and thick and tastes like cough syrup that's been in a fight.",
       "Your heart takes off like a moped. You stand up, sit down, and then lie down again on the exact patch of carpet you got up from.",
       "You wake at seven o'clock at night. The cone is still watching you. On the laptop there are three missed calls from Gran, and then one message: <i>We kept you a plate.</i>");
+  }
+  if (kind==='nomans'){
+    e.tag='Game over · Tradeston'; e.title="No Man's Land";
+    e.text.push("You cross the river on the squiggly bridge, take one wrong turn under the motorway, and Glasgow stops making sense. Warehouses. A tyre place. A car wash with nobody washing any cars. Every street looks like the one you just left.",
+      "A man in a hi-vis vest standing at a roller door looks you up and down and says, \"You the new boy?\" It's easier to say yes.",
+      "Three months later you're still there, five days a week, selling tellies, perfume and two hundred left-footed trainers to people who don't ask questions. All of it fell off the back of a lorry. Nobody has ever seen the lorry.",
+      "Gran thinks you've gone to Australia. Uncle Gerry knows exactly where you are. He comes in every Thursday and buys a telly.");
   }
   if (kind==='bedrot'){
     e.tag='Game over · Bed'; e.title='Back in Yer Scratcher';

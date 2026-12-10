@@ -41,7 +41,7 @@ FULL = """async () => {
     try { render(); await new Promise(r=>setTimeout(r,30)); out.scenes++; } catch(e){ out.fails.push(sc+': '+e.message); } }
   localStorage.clear();
   const kinds=[['gran',{t:13*60+40,head:30,guts:30,fear:20,water:70}],['gran',{t:13*60+50,head:70,guts:30,fear:20,water:70}],['gran',{t:14*60+20,head:30,guts:30,fear:20,water:70}],
-    ['boak',{}],['collapse',{}],['fear',{}],['dry',{}],['spiral',{}],['missed',{t:15*60}],['whitey',{}],['shamed',{t:13*60+40,head:97,guts:97}],['coneshame',{}],['conehome',{}],['duke',{}],['endofline',{}],['bedrot',{}],['tonic',{}]];
+    ['boak',{}],['collapse',{}],['fear',{}],['dry',{}],['spiral',{}],['missed',{t:15*60}],['whitey',{}],['shamed',{t:13*60+40,head:97,guts:97}],['coneshame',{}],['conehome',{}],['duke',{}],['endofline',{}],['nomans',{}],['bedrot',{}],['tonic',{}]];
   for (const place of ['street','subway','bar','park','flat','duke','kghall']) for (const [k,st] of kinds){
     s=fresh(7); s.screen='game'; s.scene='walk'; s.lastPlace=place; Object.assign(s,st);
     try { ending(k); s.screen='ending'; render(); await new Promise(r=>setTimeout(r,10)); } catch(e){ out.fails.push('ending '+k+'@'+place+': '+e.message); } }
