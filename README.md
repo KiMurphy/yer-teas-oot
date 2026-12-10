@@ -53,4 +53,7 @@ Small art and wording tweaks can skip the preview with a screenshot instead.
 - **Choice order matters.** Results codes record choices by their position in a scene's list, so new choices go at
   the end of a list, and `GAME_VERSION` in `engine.js` goes up whenever choices or events change.
 - **Every run is seeded**, so a run can be replayed exactly from its seed and its choices.
+- **Every run wakes to its own morning** (`MORNINGS` in `story.js`): the meters start a few points apart, the jeans hold
+  different change, and most mornings have something wrong with you that changes what helps. It comes from the seed, so
+  results codes replay it; codes from before version 41 replay without one.
 - **Progress is saved in the browser** (endings found, results, taps aff), per device, and never sent anywhere.

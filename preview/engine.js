@@ -2,16 +2,19 @@
    State, the clock, meters and how a choice is applied. No story text and no drawing here. */
 const START_T = 10*60+47, DINNER = 14*60, GIVE_UP = 15*60, BAR_OPEN = 12*60+30;
 const TUNE = {lateFear:0.15, headDry:0.12, headMid:0, headWet:0.1, waterDrain:0.07, gutsDrift:0.036, bestHead:63, bestGuts:63, bestFear:65};
-const GAME_VERSION = 40;
+const GAME_VERSION = 41;
 let SIMULATING = false;
 function cue(name){ if (!SIMULATING) (s.cues = s.cues||[]).push(name); }
-const fresh = (seed = (Date.now() ^ Math.floor(Math.random()*1e9))>>>0) => ({screen:'title', t:START_T, head:72, guts:62, water:18, fear:35, cash:0,
+const fresh = (seed = (Date.now() ^ Math.floor(Math.random()*1e9))>>>0, plain) => wakeUpTo(plain, {screen:'title', t:START_T, head:72, guts:62, water:18, fear:35, cash:0,
   phone:false, keys:false, cone:false, pints:0, f:{}, scene:'flat', visits:{flat:1}, msg:null, ending:null, lastPlace:'flat',
   seed, seed0:seed, log:'', pend:[],
   later:[{at:13*60+15, fx:{fear:6}, need:'phone', msg:'@gran1315'},
          {at:13*60+45, fx:{fear:12}, need:'phone', msg:'Gran: "Well start without you then. Ive put yours in the oven." Then: "Gerry says where are you."'},
          {at:14*60+20, fx:{fear:15}, need:'phone', msg:'Gran has sent a photo of an empty chair.'}]});
-let s = fresh();
+/* Each run wakes to a slightly different morning (see MORNINGS in story.js), chosen from the run's seed so a
+   results code replays the same morning. Codes from before version 41 replay with plain=true. */
+function wakeUpTo(plain, st){ if (!plain && typeof morningFor==='function') morningFor(st); return st; }
+let s = fresh(undefined, true);   // the title screen; a run gets its morning when it starts
 /* Taps aff. Once in a while (and on request, once you've seen it) the sun comes out mid-morning and
    the whole city takes its top off. s.taps is set when a run starts; s.f.sun once it's happened. */
 const sunny = () => !!(s && s.f && s.f.sun);

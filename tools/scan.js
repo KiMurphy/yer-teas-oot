@@ -19,7 +19,7 @@ const report = (ok, label, detail) => { console.log((ok ? 'PASS ' : 'FAIL ') + l
   const broken = new Set(), rain = new Set();
   const RAIN = /\b(rain|drizzle|puddle|wet|umbrellas)\b/i, ALLOWED = /selling umbrellas an hour ago/;
   for (let n = 0; n < 4000; n++) {
-    G.s = G.fresh(); G.s.screen = 'game'; G.s.seed = (n * 2654435761) >>> 0; G.s.taps = { mode: 'chosen', at: n % 2 ? 0 : 11 * 60 + 10 };
+    G.s = G.fresh((n * 2654435761) >>> 0); G.s.screen = 'game'; G.s.taps = { mode: 'chosen', at: n % 2 ? 0 : 11 * 60 + 10 };
     let r = n;
     const look = t => { if (/undefined|NaN|\[object/.test(t)) broken.add(t.slice(0, 100)); if (G.s.f.sun && RAIN.test(t) && !ALLOWED.test(t)) rain.add(G.s.scene + ': ' + t.match(/.{0,40}\b(rain|drizzle|puddle|wet|umbrellas)\b.{0,20}/i)[0]); };
     for (let i = 0; i < 300 && G.s.screen !== 'ending'; i++) {
@@ -37,7 +37,7 @@ const report = (ok, label, detail) => { console.log((ok ? 'PASS ' : 'FAIL ') + l
 {
   const seen = { street: 0, centre: 0, kghall: 0 }, got = { proc: 0, kr: 0, hag: 0 };
   for (let n = 0; n < 6000; n++) {
-    G.s = G.fresh(); G.s.screen = 'game'; G.s.seed = (n * 2654435761 + 7) >>> 0; let r = n * 7 + 1;
+    G.s = G.fresh((n * 2654435761 + 7) >>> 0); G.s.screen = 'game'; let r = n * 7 + 1;
     for (let i = 0; i < 300 && G.s.screen !== 'ending'; i++) { const ch = avail().filter(c => !c.cone); r = next(r); G.applyChoice(ch[r % ch.length] || avail()[0]); }
     for (const k in seen) if (G.s.visits[k]) seen[k]++;
     if (G.s.f.procAt) got.proc++; if (G.s.f.krishnaAt) got.kr++; if (G.s.f.haggisAt) got.hag++;
@@ -52,7 +52,7 @@ const report = (ok, label, detail) => { console.log((ok ? 'PASS ' : 'FAIL ') + l
   let stuck = 0, brokeBlocked = 0, kgBlocked = 0, kgSeen = 0, maxSteps = 0;
   const dupes = {};
   for (let n = 0; n < 4000; n++) {
-    G.s = G.fresh(); G.s.screen = 'game'; G.s.seed = (n * 2654435761 + 3) >>> 0; let r = n * 13 + 5, i = 0; const said = {};
+    G.s = G.fresh((n * 2654435761 + 3) >>> 0); G.s.screen = 'game'; let r = n * 13 + 5, i = 0; const said = {};
     for (; i < 400 && G.s.screen !== 'ending'; i++) {
       const all = G.sceneOf(G.s.scene).choices, ch = avail();
       if (!ch.length) break;

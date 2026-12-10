@@ -62,6 +62,7 @@ const CONE_PUNISH = [
 /* Each time you go against it, it costs more. Once it's in charge it counts, warns you once,
    and the time after that it welds itself to your head (Coney No Dae That). Doing what it says settles you a little. */
 const CONE_DEFY_LIMIT = 6;
+const CONE_WARN = ["Do that one more time. Go on. See what happens.", "We've been here before, you and me. Once more and that's us."];
 const OUTDOOR_ENDING = new Set(['street','kgout','park','centre','walk','bowls','duke']);
 function coneDisobeyed(){
   const st = coneStage(), k = s.f.disobey = (s.f.disobey||0)+1;
@@ -73,7 +74,9 @@ function coneDisobeyed(){
     const n = s.f.defy3 = (s.f.defy3||0)+1;
     fx({fear:Math.min(6, 2+n), head:1}); cue('coneZap');
     if (total >= CONE_DEFY_LIMIT-1){ s.f.coneWarned = true;
-      note({who:'THE CONE', check:'[Patience · Exhausted]', text:"Do that one more time. Go on. See what happens."});
+      /* Take it off and put it back on, and it can come to this again: it doesn't say the same thing twice. */
+      const w = s.f.warnings = (s.f.warnings||0)+1, line = CONE_WARN[w-1];
+      if (line) note({who:'THE CONE', check:'[Patience · Exhausted]', text:line});
       note({thought:true, text:"It starts to vibrate on your head, very slightly, like a fridge that has opinions."}); }
     else note({thought:true, text:[CONE_PUNISH[0], CONE_PUNISH[2], CONE_PUNISH[5]][Math.min(n,3)-1]});
     return;
@@ -81,7 +84,7 @@ function coneDisobeyed(){
   const n2 = s.f.defy2 = (s.f.defy2||0)+1;
   fx({fear:Math.min(4, 1+n2)}); cue('coneNudge');
   /* A passing remark: only said if the cone has nothing else to say this step. */
-  if (k%2===1) s.f.coneQuip = {who:'THE CONE', text:CONE_DISOBEY[((k-1)/2)%CONE_DISOBEY.length]};
+  if (k%2===1 && CONE_DISOBEY[(k-1)/2]) s.f.coneQuip = {who:'THE CONE', text:CONE_DISOBEY[(k-1)/2]};
 }
 function coneObeyed(){ if (coneStage()>=2) fx({fear:-2}); }
 /* Skip the shower and you smell like an ashtray dipped in vodka. People in close quarters notice,
@@ -129,6 +132,34 @@ function knownSins(){
 }
 const listOf = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 
+/* ================= THE MORNING =================
+   No two mornings are quite the same. Every run's starting meters wander a few points, your jeans hold a
+   different handful of coins, and about two runs in three you wake up with something particular wrong with you.
+   Each of those changes what helps: on a delicate morning the grease is riskier, on a pounding one the coffee
+   and paracetamol do more for your heid, on a jittery one the coffee is a bad idea and the fag a good one.
+   The flat's first screen says which morning it is, so a player can work it out. */
+const MORNINGS = [
+  {id:'plain',    w:3, line:null},
+  {id:'delicate', w:2, start:{guts:6, head:-6},   line:"Your stomach is doing slow, careful somersaults. Anything greasy is a gamble today."},
+  {id:'parched',  w:2, start:{water:-6, guts:-5},  line:"Your tongue is stuck to the roof of your mouth. You could drink the Clyde."},
+  {id:'pounding', w:2, start:{head:8, fear:-5},   line:"There's a joiner working away inside your skull, and he's brought his big hammer."},
+  {id:'jittery',  w:2, start:{fear:6, head:-5},   line:"Your heart is going like the clappers and you can't think why. Anything with caffeine in it would make it worse."}
+];
+function morningFor(st){
+  const h = k => (Math.imul((st.seed0 ^ Math.imul(k+1, 0x9e3779b9))>>>0, 2654435761)>>>0);
+  const total = MORNINGS.reduce((a,m)=>a+m.w,0); let pick = h(0) % total, m = MORNINGS[0];
+  for (const x of MORNINGS){ if (pick < x.w){ m = x; break; } pick -= x.w; }
+  const wander = k => (h(k) % 7) - 3;                     // -3..+3 on each meter
+  st.head += wander(1); st.guts += wander(2); st.water += wander(3); st.fear += wander(4);
+  for (const k in (m.start||{})) st[k] += m.start[k];
+  for (const k of ['head','guts','water','fear']) st[k] = Math.max(5, Math.min(90, st[k]));
+  st.morning = m.id;
+  st.f.pocket = [7.95, 8.40, 8.90, 9.60, 10.30][h(5) % 5];  // what the jeans give up when you search the flat
+}
+const morning = () => (s && s.morning) || 'plain';
+const on = id => morning()===id;
+const morningLine = () => { const m = MORNINGS.find(x=>x.id===morning()); return m && m.line; };
+
 /* ================= SCENES ================= */
 const S = {
 flat(){
@@ -136,6 +167,7 @@ flat(){
   const text = first ? [
     "You wake on the living room floor with one sock on. The other one is under your head, doing a very poor job as a pillow. A traffic cone sits beside you, set down with some care, like a guest who's been told to make themselves at home. What the fuck did you do last night?",
     (sunSoon() ? "The sun is blazing through the blinds: the big light, the one you can never switch off." : wx("The light through the blinds is the colour of weak tea.", "The sun is coming through the blinds in stripes, like a prison film."))+" On the window ledge, a seagull is screaming at you. It sounds like it's laughing. It feels like it's pecking at your brain. Your mouth tastes of the bus station.",
+    ...(morningLine() ? [morningLine()] : []),
     "Your phone isn't in your pocket. The laptop is open on the couch, showing a message from Gran: <i>\"Dinner at 2 darlin. Roast tatties. Dont be late your Uncle Gerry is coming.\"</i>",
     "Gran lives in Cathcart, on the other side of the river."
   ] : [
@@ -146,13 +178,13 @@ flat(){
   return {place:'Your flat', area:'Partick', text, choices:[
     {label:'Drink a pint of tap water', dt:3, show:()=>tap<2, act(){
       s.f.tap = tap+1;
-      if (tap===0){ fx({water:18, guts:4}); return "Cold, slightly metallic, perfect. Your body takes it like a dry sponge."; }
-      fx({water:12, guts:8}); return "The second pint sits higher. You can feel it slosh when you turn your head.";
+      if (tap===0){ fx({water:on('parched')?24:18, guts:4}); return "Cold, slightly metallic, perfect. Your body takes it like a dry sponge."; }
+      fx({water:on('parched')?16:12, guts:8}); return "The second pint sits higher. You can feel it slosh when you turn your head.";
     }},
     {label:'Search the flat for your phone', dt:10, show:()=>!s.f.searched, act(){
-      s.f.searched = true; s.keys = true; s.cash = 8.40; s.f.receipt = true; s.f.c_receipt = true;
+      s.f.searched = true; s.keys = true; s.cash = s.f.pocket || 8.40; s.f.receipt = true; s.f.c_receipt = true;
       thought("Four tequilas. And a drink for the cone. For fuck's sake.");
-      return {text:"No phone. Your keys are in the fridge, next to a slice of cheese with one bite out of it. Your jeans give up £8.40 in coins and a crumpled receipt.",
+      return {text:"No phone. Your keys are in the fridge, next to a slice of cheese with one bite out of it. Your jeans give up "+money(s.cash)+" in coins and a crumpled receipt.",
         receipt:"THE LORNE VAULTS\n214 SAUCHIEHALL ST\n01:52\n4 x TEQUILA ......... 18.00\n1 x LIME & SODA ....... 2.10\n1 x \"FOR THE CONE\" .... 4.80\nOPEN SUN FROM 12:30"};
     }},
     {label:'Have a shower', dt:15, show:()=>!s.f.shower, act(){
@@ -197,9 +229,9 @@ street(){
   if (!s.phone && !s.cash) text.push("You have no money and no phone. Walking is free.");
   return {place:'Dumbarton Road', area:'Partick', text, choices:[
     {label:'Bum a fag off the man in the dressing gown', dt:6, show:()=>!s.f.fag, act(){
-      s.f.fag=true; s.f.fagAt=s.t; fx({fear:-12, water:-6, guts:6, head:3});
+      s.f.fag=true; s.f.fagAt=s.t; fx({fear:on('jittery')?-18:-12, water:-6, guts:4, head:3});
       later(25,{fear:8},"The nicotine wears off and The Fear comes back, looking slightly smug about it.");
-      if (s.guts>60){ fx({guts:5}); return "He gives you one without a word, the way a priest gives absolution. The first draw calms you right down. The second reminds your stomach that you don't actually smoke."; }
+      if (s.guts>60){ fx({guts:4}); return "He gives you one without a word, the way a priest gives absolution. The first draw calms you right down. The second reminds your stomach that you don't actually smoke."; }
       return "He gives you one without a word, the way a priest gives absolution. For three minutes, "+wx("standing in the drizzle","standing in the sun")+" outside the bookies, you are completely at peace.";
     }},
     {label:'Go into Greggs', dt:2, go:'greggs'},
@@ -218,16 +250,18 @@ greggs(){
   if (s.cone) text.push("\"Is that a cone, pal?\" It is. She nods as if this is the fourth one today.");
   return {place:'Greggs', area:'Dumbarton Road', text, choices:[
     {label:'Sausage roll', note:money(1.30), cost:1.30, dt:4, show:()=>!s.f.sroll, act(){
-      s.f.sroll=true; fx({guts:-15, head:-4, water:-6});
+      s.f.sroll=true;
+      if (on('delicate')){ fx({guts:-10, head:-4, water:-6}); return "Flaky, greasy, hot. Your stomach takes it under protest. It helps, a bit."; }
+      fx({guts:-15, head:-4, water:-6});
       return "Flaky, greasy, hot. It soaks up whatever's happening down there and things settle.";
     }},
     {label:'Steak bake', note:money(2.15), cost:2.15, dt:5, show:()=>!s.f.bake, act(){
       s.f.bake=true;
-      if (s.guts>55){ fx({guts:28}); return "Too much, too soon. The gravy lands in your stomach like a bad decision arriving on time."; }
+      if (s.guts>(on('delicate')?45:55)){ fx({guts:18}); return "Too much, too soon. The gravy lands in your stomach like a bad decision arriving on time."; }
       fx({guts:-24, fear:-6, water:-5}); return "The right call. Your stomach makes a low noise of thanks. Your mouth is now salty enough to cure a ham.";
     }},
     {label:'Large coffee', note:money(2.05), cost:2.05, dt:4, show:()=>!s.f.coffee, act(){
-      s.f.coffee=true; fx({head:-10, fear:14, water:8, guts:10});
+      s.f.coffee=true; fx({head:on('pounding')?-18:-10, fear:on('jittery')?22:14, water:8, guts:on('delicate')?14:10});
       later(35,{head:10, fear:6},"The coffee wears off and leaves you jittery, with a headache that has brought its pals.");
       return "The caffeine hits your headache and your heart rate at the same time. The headache backs off. Your heart does not, and your stomach starts making plans of its own.";
     }},
@@ -240,12 +274,12 @@ shop(){
   if (s.cone) text.push("\"Nice hat,\" he says, looking at the cone.");
   return {place:'Corner shop', area:'Dumbarton Road', text, choices:[
     {label:'Can of Irn-Bru', note:money(1.45), cost:1.45, dt:2, show:()=>!s.f.bru, act(){
-      s.f.bru=true; fx({water:10, guts:-12, head:-6});
+      s.f.bru=true; fx({water:on('parched')?14:10, guts:-12, head:-6});
       later(40,{head:10, fear:4},"The Irn-Bru sugar crash arrives all at once, like a bus you've been waiting forty minutes for.");
       return "The sugar and the fizz go to work together. You burp quietly into your sleeve and feel human for the first time today.";
     }},
     {label:'Bottle of water', note:money(0.95), cost:0.95, dt:2, show:()=>!s.f.bottle, act(){
-      s.f.bottle=true; fx({water:20, guts:7});
+      s.f.bottle=true; fx({water:on('parched')?26:20, guts:7});
       return "You drink the whole thing on the pavement outside, in one go, like a horse.";
     }},
     {label:'Ask Mr Anwar if he saw you last night', dt:2, show:()=>!s.f.c_anwar, act(){
@@ -254,7 +288,7 @@ shop(){
       return "\"Ten past three,\" he says. \"A Mars bar and a phone charger. You were with a man in a flat cap who kept calling you 'the wean'. You left the charger.\" He hands it over.";
     }},
     {label:'Paracetamol', note:money(0.79), cost:0.79, dt:3, show:()=>!s.f.para, act(){
-      s.f.para=true; fx({head:-20});
+      s.f.para=true; fx({head:on('pounding')?-28:-20});
       if (s.guts>70){ fx({guts:12}); return "Two, on an empty stomach, which the box specifically told you not to do. The headache shrinks. Your stomach takes it as a personal insult."; }
       return "Two, washed down with whatever you've got. Over the next while the headache shrinks to a dull knocking at the back of the skull.";
     }},
@@ -333,7 +367,7 @@ centre(){
       s.f.chips=true; s.f.c_chippy=true; fx({fear:3});
       thought(s.f.c_photo ? "Bowling winnings. Gerry's bowling club. Gerry." : "Bowling winnings. Something about that snags, and then slips away.");
       const man = " The man behind the counter squints at you. \"Half one this morning,\" he says. \"You and a wee man in a flat cap. He paid in two-pence pieces and said they were his bowling winnings. And he kept calling that cone Mr President.\"";
-      if (s.guts>75){ fx({guts:16}); return "Salt, vinegar and grease, and your stomach wants none of it. You bin half the poke."+man; }
+      if (s.guts>(on('delicate')?65:75)){ fx({guts:16}); return "Salt, vinegar and grease, and your stomach wants none of it. You bin half the poke."+man; }
       fx({guts:-22, head:-5, water:-12}); return "Salt and vinegar, eaten hot out of the paper in a shop doorway. The best thing anyone has ever cooked."+man;
     }},
     {label:'Forget the phone, head for Central Station', dt:10, go:'central', show:()=>!s.phone},
@@ -575,7 +609,7 @@ bowls(){
       note({who:'THE CONE', text:"Thank you. You were a terrible custodian and a decent person. Go and see your gran. And tell Gerry nothing."});
       return "You set it down in the middle of the painted letters. It looks right. It looks official. Behind the clubhouse window, the man in the cardigan stands up very straight.";
     }},
-    {label:"Keep the cone and walk round to Gran's", dt:12, go:'walk', act(){ s.f.fromBowls=true; s.f.coneSaid_walk=true; if (s.f.wearing) note({who:'THE CONE', text:"I see. I see how it is."}); fx({fear:4}); return "You look at the empty space. The cone looks at the empty space. You leave. The man in the cardigan writes something down."; }}
+    {label:"Keep the cone and walk round to Gran's", dt:12, go:'walk', act(){ s.f.fromBowls=true; s.f.coneSaid_walk=true; if (s.f.wearing && !s.f.saidISee){ s.f.saidISee=true; note({who:'THE CONE', text:"I see. I see how it is."}); } fx({fear:4}); return "You look at the empty space. The cone looks at the empty space. You leave. The man in the cardigan writes something down."; }}
   ]};
 },
 

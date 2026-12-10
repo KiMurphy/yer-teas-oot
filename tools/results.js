@@ -23,7 +23,7 @@ codes.forEach((code, pi) => {
 
 // One stored run: [version, ending id, whole story?, clock, heid, guts, water, fear, clues, seed, choices, date, taps]
 function replay([ver, id, whole, t, h, g, w, f, clues, seed, log, date, taps]) {
-  G.s = G.fresh(seed); G.s.screen = 'game';
+  G.s = G.fresh(seed, ver < 41); G.s.screen = 'game';
   const mode = (taps || 0) % 10;
   if (mode === 2) G.s.taps = { mode: 'chosen', at: 0 };
   if (mode === 1) { const hh = Math.imul(G.s.seed0 ^ 0x5bd1e995, 2654435761) >>> 0; G.s.taps = { mode: 'surprise', at: G.START_T + 18 + hh % 30 }; }

@@ -17,7 +17,7 @@ const T = t => Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2,
 const errors = [];
 
 function play(policy, seed) {
-  G.s = G.fresh(); G.s.screen = 'game'; G.s.seed = seed >>> 0;
+  G.s = G.fresh(seed >>> 0); G.s.screen = 'game';
   if (process.env.TAPS) G.s.taps = { mode: 'chosen', at: 0 };
   const trail = [];
   try {
@@ -51,17 +51,21 @@ const attentive = (ch, s, n) => {
   const ok = ch.filter(c => !/Lie back|one more|Close your eyes|Hair of the dog|Go back up|Go into|cure|Take him up|into bed|Buckfast/.test(c.label));
   const pool = ok.length ? ok : ch; return pool[Math.floor(prand(n) * pool.length)];
 };
-// Someone who knows the game: hunts all eight clues and gets to Gran's on time.
+// Someone who knows the game: hunts all eight clues and gets to Gran's on time...
 const expert = (ch, s) => {
   const pick = re => ch.find(c => re.test(c.label));
   const first = list => { for (const p of list) { const c = ch.find(c => c.label.startsWith(p)); if (c) return c; } return null; };
   if (s.scene === 'flat') { if (!s.f.tap) return pick(/tap water/); return first(['Search the flat', 'Have a shower', 'Take the cone', 'Look at the cone', 'Head out']) || ch[0]; }
   if (s.scene === 'close') return pick(/out|street/i) || ch[0];
+  // ...and reads the morning: on a jittery one, the fag off the man in the dressing gown is worth having.
+  if (s.scene === 'street' && s.morning === 'jittery' && !s.f.fag && s.guts <= 55) { const c = pick(/Bum a fag/); if (c) return c; }
   if (s.scene === 'street') { if (!s.f._g) return pick(/Greggs/) || ch[0]; if (!s.f._s) return pick(/corner shop/) || ch[0]; return pick(/subway/) || pick(/Kelvingrove/) || ch[0]; }
   if (s.scene === 'greggs') { const c = !s.f.sroll && pick(/Sausage roll/); if (c) return c; s.f._g = 1; return pick(/Back out/) || ch[0]; }
-  if (s.scene === 'shop') { const c = pick(/Irn-Bru/) || (s.guts <= 60 && pick(/Paracetamol/)) || (s.guts <= 70 && pick(/Bottle of water/)) || pick(/Ask Mr Anwar/); if (c) return c; s.f._s = 1; return pick(/Back out/) || ch[0]; }
+  // ...and keeps enough for the subway (1.80) and the chips (2.60) when the jeans were light this morning.
+  const spare = a => s.phone || s.cash - a >= 4.40;
+  if (s.scene === 'shop') { const c = pick(/Irn-Bru/) || (s.guts <= 60 && spare(0.79) && pick(/Paracetamol/)) || (s.guts <= (s.morning === 'delicate' ? 50 : 70) && spare(0.95) && pick(/Bottle of water/)) || pick(/Ask Mr Anwar/); if (c) return c; s.f._s = 1; return pick(/Back out/) || ch[0]; }
   if (s.scene === 'subway') return pick(/Pull faces/) || ch[0];
-  if (s.scene === 'centre') return first(['Get a poke of chips', 'Wait on a bench', 'Go into the Lorne', 'Head for Central']) || ch[0];
+  if (s.scene === 'centre') return (s.guts <= (s.morning === 'delicate' ? 60 : 72) && pick(/poke of chips/)) || first(['Wait on a bench', 'Go into the Lorne', 'Head for Central']) || ch[0];
   if (s.scene === 'bar') return first(['Ask Davie for a glass', 'Read your messages', 'Look through your photos', 'Thank Davie']) || ch[0];
   if (s.scene === 'central') { if (!s.f.luco && s.water < 45) { const c = pick(/Lucozade/); if (c) return c; }
     const tr = pick(/^Get the [0-9]/), wait = tr ? +((tr.note || '').match(/(\d+) min wait/) || [0, 99])[1] : 99;
@@ -98,8 +102,9 @@ const defiant = (ch, s, n) => { const on = coneOn(ch); if (on) return on;
   return (pool.length ? pool : ch)[Math.floor(prand(n) * (pool.length || ch.length))]; };
 
 function run(name, policy, N) {
-  const tally = {}, wholes = [];
-  for (let i = 1; i <= N; i++) { const r = play(policy, i * 7919); tally[r.id] = (tally[r.id] || 0) + 1; if (r.whole) wholes.push(r); }
+  const tally = {}, wholes = [], mornings = {};
+  for (let i = 1; i <= N; i++) { const r = play(policy, i * 7919); tally[r.id] = (tally[r.id] || 0) + 1; if (r.whole) wholes.push(r);
+    const m = mornings[G.s.morning] = mornings[G.s.morning] || { n: 0, gran: 0, best: 0 }; m.n++; if (/^gran/.test(r.id)) m.gran++; if (r.id === 'gran:best') m.best++; }
   // Runs that end on the Buckfast gamble ('tonic') are set aside: it's an opt-in joke on the first screen,
   // so the difficulty numbers are measured on the days that actually got going.
   const M = N - (tally['tonic'] || 0);
@@ -107,7 +112,10 @@ function run(name, policy, N) {
   // 'Bad' means the day beat you. The cone's homecoming, Heid of State and the end of the line are story endings
   // you steer into rather than failures, so (as in every version of this check) they aren't counted here.
   const bad = ['boak', 'collapse', 'fear', 'dry', 'spiral', 'missed', 'whitey', 'shamed', 'coneshame', 'bedrot', 'stuck'].reduce((a, k) => a + pct(k), 0);
-  return { name, N, tally, pct, bad, best: pct('gran:best'), whole: 100 * wholes.length / Math.max(1, M) };
+  // Of the runs the day beat, the share taken by the commonest way to lose.
+  const BAD = ['boak', 'collapse', 'fear', 'dry', 'spiral', 'missed', 'whitey', 'shamed', 'coneshame', 'bedrot'];
+  const worst = BAD.map(k => [k, pct(k)]).sort((a, b) => b[1] - a[1])[0];
+  return { name, N, tally, pct, bad, best: pct('gran:best'), whole: 100 * wholes.length / Math.max(1, M), mornings, worst: [worst[0], bad ? 100 * worst[1] / bad : 0] };
 }
 
 const results = [
@@ -136,6 +144,11 @@ const checks = [
   ['loose play fails sometimes (15-57%)', R['Loosely sensible'].bad >= 15 && R['Loosely sensible'].bad <= 57, R['Loosely sensible'].bad.toFixed(1) + '%'],
   ['careful first try earns best 8-40%', R['Careful first-timer'].best >= 8 && R['Careful first-timer'].best <= 40, R['Careful first-timer'].best.toFixed(0) + '%'],
   ['an expert can win reliably (80%+)', R['Knows the game'].best >= 80, R['Knows the game'].best.toFixed(0) + '%'],
+  // Every kind of morning can be won: someone who reads it gets to Gran's every time, and mostly at their best.
+  ['every morning can be won', Object.values(R['Knows the game'].mornings).every(m => m.gran === m.n && m.best / m.n >= 0.6),
+    Object.entries(R['Knows the game'].mornings).sort().map(([k, m]) => k + ' ' + Math.round(100 * m.best / m.n) + '%').join(', ')],
+  // No single way of losing crowds out the rest (the boak used to be a third of all loose-play failures).
+  ['bad endings are a mix (none over 30%)', R['Loosely sensible'].worst[1] <= 30, R['Loosely sensible'].worst[0] + ' ' + R['Loosely sensible'].worst[1].toFixed(0) + '% of losses'],
 ];
 console.log('');
 let fail = 0;
