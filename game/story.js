@@ -614,7 +614,7 @@ const ENDINGS = [
   {id:'conehome',  title:'The Cone Comes Hame',     group:'The cone', line:'Won by a single vote, in 1998.',          hint:'The cone wants to go home. Take it.'},
   {id:'duke',      title:'Heid of State',           group:'The cone', line:'Two cones, one Duke.',                    hint:"Wear the cone until it's in charge."},
   {id:'endofline', title:'The End of the Line',     group:'The bus',  line:'A horse in a field, understanding.',       hint:'Give in to the bus.'},
-  {id:'tonic',     title:'Tonic Wine',              group:'Pints',    line:'So sweet and heavy bowfin.',              hint:'Finish what you started last night.'},
+  {id:'tonic',     title:'Tonic Whine',             group:'Pints',    line:'So sweet and heavy bowfin.',              hint:'Finish what you started last night.'},
   {id:'bedrot',    title:'Back in Yer Scratcher',   group:'Bed',      line:'A crack in the ceiling shaped like Arran.', hint:'Give up on the day. Properly.'},
   {id:'shamed',    title:'In a State',              group:'Gran',     line:'She cut your meat up for you.',           hint:"Turn up at Gran's in no fit state."},
 ];
@@ -829,7 +829,7 @@ function ending(kind, extra){
       "Gran's roast was hours ago. You have never felt more rested in your life.");
   }
   if (kind==='tonic'){
-    e.tag='Game over · The flat'; e.title='Tonic Wine';
+    e.tag='Game over · The flat'; e.title='Tonic Whine';
     e.text.push("You tip the bottle up and finish it. It's sweet and thick and tastes like cough syrup that's been in a fight.",
       "Your heart takes off like a moped. You stand up, sit down, and then lie down again on the exact patch of carpet you got up from.",
       "You wake at seven o'clock at night. The cone is still watching you. On the laptop there are three missed calls from Gran, and then one message: <i>We kept you a plate.</i>");
