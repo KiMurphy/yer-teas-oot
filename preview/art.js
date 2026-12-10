@@ -716,11 +716,9 @@ train(g,W,H,G){
   const seat=(x,w)=>{ rrect(g,x,G*0.72,w,G*0.07,10,'#5a5f9a'); rect(g,x,G*0.78,w,G*0.16,P.moq);
     g.fillStyle='#d36a8c'; for (let yy=G*0.8;yy<G*0.92;yy+=16) for (let xx=x+6;xx<x+w-6;xx+=16) g.fillRect(xx+((yy/16)%2?8:0),yy,5,5); };
   seat(W*0.02,W*0.36); seat(W*0.5,W*0.46);
-  const mx=W*0.78, sy=G*0.96, mh=G*0.32;
-  rect(g,mx-mh*0.17,sy-mh*0.48,mh*0.34,mh*0.5,sunny()?P.skin:'#7b5a3a',LW*0.8);
-  circ(g,mx,sy-mh*0.62,mh*0.13,P.skin,LW*0.8);
-  g.beginPath(); g.arc(mx,sy-mh*0.64,mh*0.135,Math.PI*1.05,Math.PI*1.95); g.fillStyle='#9a9a9a'; g.fill(); g.lineWidth=LW*0.6; g.strokeStyle=P.ink; g.stroke();
-  rrect(g,mx-mh*0.15,sy-mh*0.13,mh*0.2,mh*0.1,3,'rgba(235,240,240,0.85)');   // the packet on his knee
+  /* a grown man: sitting, his head and shoulders stand well clear of the seat back */
+  const mx=W*0.78, sy=G*0.96, mh=G*0.5;
+  trainMan(g,mx,sy,mh);
   art.meta.train.man={mx,sy,mh};
   rect(g,-4,G*0.94,W+8,H,'#4a4f56',LW);
 },
@@ -1852,13 +1850,14 @@ function animNews(c,W,H,ts){
 }
 /* The people in the subway carriage. Drawn into the scene, and again over the passing tunnel lights,
    so the lights only ever show in the windows behind them. */
-/* The grab poles stand at the ends of a bench section, in the gaps between passengers, from the floor in front of the
-   bench up to the ceiling. Drawn after the people, since they're nearer you. These two frame the wee boy's bit of bench. */
+/* The grab poles stand at the ends of a bench section, in the gaps between passengers, from the bench up to the
+   ceiling. Drawn after the people, since they're nearer you. These two frame the wee boy's bit of bench. */
 function subwayPoles(g,W,G){
-  const bx=W*0.5, sp=G*0.33*1.45*0.42, pw=Math.max(6,G*0.016), foot=G*1.0, top=G*0.38;
+  /* Subway orange, from the ceiling down to the front edge of the bench, where they're fixed. */
+  const bx=W*0.5, sp=G*0.33*1.45*0.42, pw=Math.max(6,G*0.016), foot=G*0.9, top=G*0.38;
   for (const k of [-1.63,1.75]){ const x=bx+sp*k;
-    rect(g,x-pw/2,top,pw,foot-top,'#e3b23c',LW*0.7); line(g,x-pw*0.15,top+4,x-pw*0.15,foot-4,'rgba(255,255,255,0.45)',Math.max(1,pw*0.25));
-    ell(g,x,foot,pw*1.2,pw*0.4,'#8a8f94',LW*0.5); }
+    rect(g,x-pw/2,top,pw,foot-top,'#f26a1b',LW*0.7); line(g,x-pw*0.15,top+4,x-pw*0.15,foot-4,'rgba(255,255,255,0.45)',Math.max(1,pw*0.25));
+    rect(g,x-pw*0.9,foot-pw*0.35,pw*1.8,pw*0.7,'#6b7076',LW*0.5); }
 }
 function subwayPeople(g,W,G){
   const bx=W*0.5, seat=G*0.91, bh=G*0.33;
@@ -1943,6 +1942,13 @@ function trainStrip(m){
   let x=0; bs.forEach((bw,i)=>{ tenement(g,x,m.wh*0.78,bw,m.wh*0.62,[P.stone,P.stoneD,P.stoneL][i%3],r,P.teal); x+=bw; });
   return art.trainStrip={key:m.ww+'x'+m.wh, cv, w};
 }
+/* The man across the aisle. His head rises in front of the window, so the animation redraws him after the view. */
+function trainMan(g,mx,sy,mh){
+  rect(g,mx-mh*0.17,sy-mh*0.48,mh*0.34,mh*0.5,sunny()?P.skin:'#7b5a3a',LW*0.8);
+  circ(g,mx,sy-mh*0.62,mh*0.13,P.skin,LW*0.8);
+  g.beginPath(); g.arc(mx,sy-mh*0.64,mh*0.135,Math.PI*1.05,Math.PI*1.95); g.fillStyle='#9a9a9a'; g.fill(); g.lineWidth=LW*0.6; g.strokeStyle=P.ink; g.stroke();
+  rrect(g,mx-mh*0.15,sy-mh*0.13,mh*0.2,mh*0.1,3,'rgba(235,240,240,0.85)');   // the packet on his knee
+}
 function animTrain(c,W,H,ts){
   const m=art.meta.train; if (!m) return;
   const moving=FX.on && !reduceMotion, {wx,wy,ww,wh}=m, T = moving ? ts : 0;
@@ -1960,6 +1966,7 @@ function animTrain(c,W,H,ts){
   c.lineWidth=LW; c.strokeStyle=P.ink; if (c.roundRect){ c.beginPath(); c.roundRect(wx,wy,ww,wh,16); c.stroke(); } else c.strokeRect(wx,wy,ww,wh);
   /* the man across the aisle works his way through the tuna and sweetcorn, one slow bite at a time */
   const man=m.man; if (!man) return; const {mx,sy,mh}=man;
+  trainMan(c,mx,sy,mh);
   /* unless you've been sick in front of him, in which case it goes back in its packet and stays there */
   const putAway = s.screen==='ending' && s.ending && s.ending.kind==='boak';
   if (putAway){ poly(c,[[mx-mh*0.13,sy-mh*0.04],[mx-mh*0.0,sy-mh*0.04],[mx-mh*0.065,sy-mh*0.12]],P.cream,LW*0.5);
