@@ -467,17 +467,20 @@ flat(g,W,H,G){
 street(g,W,H,G){
   const r=rng(21), base=G*0.8;
   sky(g,W,H,base);
-  crane(g,W*0.8,base-G*0.06,G*0.55,P.slateLL);
-  spire(g,W*0.16,base-G*0.06,G*0.72,P.slateLL);
+  /* In the wide surround the tenements either side are a storey lower, so the Finnieston crane and the spire
+     stand clear of the roofline out to the sides. */
+  if (art.surroundPass){ crane(g,W*0.12,base-G*0.06,G*0.68,P.slateLL); spire(g,W*0.9,base-G*0.06,G*0.7,P.slateLL); }
+  else { crane(g,W*0.8,base-G*0.06,G*0.55,P.slateLL); spire(g,W*0.16,base-G*0.06,G*0.72,P.slateLL); }
   const cols=[P.stone,P.stoneD,P.stoneL], signs=[P.teal,P.blue,P.orange,P.mustard,'#2f5a3a'];
   /* Lay the row out first so the shops can be named relative to the bookies, which sits behind the man with the greyhound. */
   const row=[]; let x=-20;
-  while (x<W+20){ const w=110+r()*90, h=G*(0.56+r()*0.12); row.push({x,w,h,sc:signs[Math.floor(r()*signs.length)]}); x+=w; }
+  while (x<W+20){ const w=110+r()*90, h=G*((art.surroundPass?0.4:0.56)+r()*0.12); row.push({x,w,h,sc:signs[Math.floor(r()*signs.length)]}); x+=w; }
   const bk=Math.max(0,row.findIndex(b=>b.x<=W*0.3 && b.x+b.w>W*0.3));
   const SHOPS={'-1':['BARBER','#2d5f9a','#ffffff'], '0':['BROKE LADS','#2f6b3c','#ffffff'], '1':['GREGGS','#1f3f6e','#f4c20d'], '2':["ANWAR'S NEWSAGENT",'#b8452c','#ffffff'], '3':['CHARITY SHOP','#5b4a7a','#ffffff']};
-  row.forEach((b,i)=>{ const sh=SHOPS[i-bk]; tenement(g,b.x,base,b.w,b.h,cols[i%3],r,sh?sh[1]:b.sc,sh&&sh[0],sh&&sh[2]); if (sh) shopWindow(g,b.x,base,b.w,b.h,sh[0]); });
+  row.forEach((b,i)=>{ const sh=art.surroundPass ? null : SHOPS[i-bk]; tenement(g,b.x,base,b.w,b.h,cols[i%3],r,sh?sh[1]:b.sc,sh&&sh[0],sh&&sh[2]); if (sh) shopWindow(g,b.x,base,b.w,b.h,sh[0]); });
   road(g,W,H,G,base);
   /* The Rosevale, where the memorial walk ends up. */
+  if (art.surroundPass) return;
   const pw=Math.min(G*0.34,W*0.26), px=W*0.86-pw/2, ph=G*0.2;
   rect(g,px,base-ph,pw,ph,'#24452f',LW*0.8);
   rect(g,px,base-ph,pw,ph*0.24,'#1b3324',LW*0.6);
@@ -506,6 +509,7 @@ park(g,W,H,G){
     const left=[], right=[]; for (let k=0;k<=24;k++){ const tt=k/24, [x,y]=pt(tt), [x2,y2]=pt(Math.min(1,tt+0.01)); const dx=x2-x, dy=y2-y, l=Math.hypot(dx,dy)||1, nx=-dy/l, ny=dx/l, w=wAt(tt); left.push([x+nx*w,y+ny*w]); right.unshift([x-nx*w,y-ny*w]); }
     poly(g,left.concat(right),P.path,LW*0.6);
     art.meta.parkpath = Object.assign(q,{G, by}); }
+  if (!art.surroundPass){
   rect(g,hx-bw*0.45,by-G*0.11,bw,G*0.11,P.slateLL,LW*0.8);
   for (let k=0;k<9;k++){ const px=hx-bw*0.45+k*bw/8; poly(g,[[px-4,by-G*0.11],[px,by-G*0.15],[px+4,by-G*0.11]],P.slateLL,LW*0.5); }
   const tw=Math.max(24,G*0.07);
@@ -513,6 +517,7 @@ park(g,W,H,G){
   for (let k=0;k<4;k++) rect(g,hx-tw*0.3,by-G*0.32+k*G*0.07,tw*0.6,G*0.04,P.win,LW*0.5);
   poly(g,[[hx-tw*0.6,by-G*0.36],[hx,by-G*0.5],[hx+tw*0.6,by-G*0.36]],P.slateL,LW*0.9);
   for (const sx of [-0.55,0.55]) poly(g,[[hx+tw*sx-4,by-G*0.36],[hx+tw*sx,by-G*0.42],[hx+tw*sx+4,by-G*0.36]],P.slateL,LW*0.5);
+  }
   rect(g,-4,M,W+8,H-M+4,P.grass);
   g.beginPath(); g.moveTo(W*0.05,H); g.bezierCurveTo(W*0.3,M+G*0.1,W*0.55,M+G*0.02,W*0.95,M+G*0.01); g.lineTo(W*0.98,M+G*0.04); g.bezierCurveTo(W*0.6,M+G*0.06,W*0.42,M+G*0.2,W*0.3,H); g.closePath();
   g.fillStyle=P.path; g.fill(); g.lineWidth=LW*0.8; g.strokeStyle=P.ink; g.stroke();
@@ -523,7 +528,7 @@ park(g,W,H,G){
     circ(g,tx,ty-tr*1.1,tr,col,LW*0.8); trees.push([tx,ty,tr,col]);
   }
   if (art.meta.parkpath){ art.meta.parkpath.trees=trees; art.meta.parkpath.main={p0:[W*0.175,H], p1:[W*0.36,M+G*0.15], p2:[W*0.585,M+G*0.04], p3:[W*0.965,M+G*0.025], far:M+G*0.01}; }
-  parkFountain(g,W,G);
+  if (!art.surroundPass) parkFountain(g,W,G);
 },
 city(g,W,H,G){
   const r=rng(45);
@@ -680,6 +685,7 @@ central(g,W,H,G){
     arch(x); g.lineWidth=LW*0.6; g.strokeStyle=P.ink; g.stroke(); }
   for (let x=W*0.01;x<W*0.44;x+=G*0.09){ rect(g,x,G*0.86,G*0.025,G*0.08,'#5c6166',LW*0.5); rect(g,x+G*0.025,G*0.88,G*0.045,G*0.012,'#d4473a',0); }
   const cx=W*0.24, cy=G*0.6, cr=Math.min(G*0.08,W*0.08);
+  if (!art.surroundPass){   /* one clock and one departure board, on the stage only */
   line(g,cx,G*0.45,cx,cy-cr,P.ink,LW);
   circ(g,cx,cy,cr+4,P.slate); circ(g,cx,cy,cr,P.cream,LW*0.6);
   const hr=(s.t/60)%12, mn=s.t%60;
@@ -692,6 +698,7 @@ central(g,W,H,G){
   const fs=Math.max(9,Math.min(bh/6.2,bw/17));
   g.font=`700 ${fs}px ui-monospace, Menlo, Consolas, monospace`; g.textBaseline='middle';
   rows.forEach((rw,i)=>{ g.fillStyle=i===0?'#ffcf4a':'#e5a92a'; const y=by+bh*(0.17+i*0.22); g.fillText(fmt(rw[0]),bx+bw*0.05,y); g.fillText(rw[1],bx+bw*0.05+fs*3.6,y); });
+  }
   rect(g,-4,G*0.94,W+8,H,'#b9b2a2',0);
   for (let x=0;x<W;x+=40) for (let y=G*0.94;y<H;y+=40) if (((x+y)/40)%2<1) rect(g,x,y,40,40,'#a59e8e',0);
   line(g,0,G*0.94,W,G*0.94,P.ink,LW);
@@ -718,7 +725,7 @@ train(g,W,H,G){
   seat(W*0.02,W*0.36); seat(W*0.5,W*0.46);
   /* a grown man: sitting, his head and shoulders stand well clear of the seat back */
   const mx=W*0.78, sy=G*0.96, mh=G*0.5;
-  trainMan(g,mx,sy,mh);
+  if (!art.surroundPass) trainMan(g,mx,sy,mh);
   art.meta.train.man={mx,sy,mh};
   rect(g,-4,G*0.94,W+8,H,'#4a4f56',LW);
 },
@@ -927,7 +934,7 @@ DRAW.sauchiehall = function(g,W,H,G){
   const flash=[]; let x=W<600?-2:-20, i=0, willow=false, garage=false;
   while (x<W+20){
     const w=100+r()*80, h=G*(0.42+r()*0.12), mid=x+w/2;
-    let type = (!willow && mid>W*0.4 && mid<W*0.7) ? 'willow' : (!garage && mid>W*0.05 && mid<W*0.4) ? 'garage' : (i%3===1 ? 'glass' : 'stone');
+    let type = (!art.surroundPass && !willow && mid>W*0.4 && mid<W*0.7) ? 'willow' : (!art.surroundPass && !garage && mid>W*0.05 && mid<W*0.4) ? 'garage' : (i%3===1 ? 'glass' : 'stone');
     if (type==='garage'){ garage=true; garageFront(g,x,base,w,h,G); x+=w; i++; continue; }
     const sc=signCols[Math.floor(r()*signCols.length)];
     if (type==='stone') tenement(g,x,base,w,h,[P.stone,P.stoneL,P.stoneD][i%3],r,sc);
@@ -1254,14 +1261,17 @@ DRAW.kghall = function(g,W,H,G){
   rect(g,ox-ow/2,G*0.3,ow,G*0.42,P.woodD,LW);
   for (let k=0;k<15;k++){ const px=ox-ow/2+ow*(0.05+k*0.064), ph=G*(0.12+Math.sin(k/14*Math.PI)*0.16); rect(g,px,G*0.68-ph,ow*0.045,ph,P.mustard,LW*0.4); ell(g,px+ow*0.0225,G*0.68-ph,ow*0.022,G*0.008,shade(P.mustard,0.3),0); }
   const sx=W*0.66, sy=G*0.5, sw=Math.min(W*0.3,G*0.42);
+  if (!art.surroundPass){   /* one Spitfire, one Sir Roger: on the stage only */
   line(g,sx,0,sx+sw*0.1,sy,P.ink,1.5); line(g,sx+sw*0.7,0,sx+sw*0.6,sy,P.ink,1.5);
   ell(g,sx+sw*0.35,sy+sw*0.08,sw*0.42,sw*0.06,'#6f7e62',LW*0.7);
   poly(g,[[sx+sw*0.2,sy+sw*0.08],[sx+sw*0.35,sy-sw*0.12],[sx+sw*0.55,sy-sw*0.12],[sx+sw*0.5,sy+sw*0.08]],'#6f7e62',LW*0.6);
   poly(g,[[sx+sw*0.2,sy+sw*0.1],[sx+sw*0.35,sy+sw*0.32],[sx+sw*0.55,sy+sw*0.32],[sx+sw*0.5,sy+sw*0.1]],'#7f8d70',LW*0.6);
   circ(g,sx+sw*0.42,sy-sw*0.03,sw*0.05,'#1d3f8a',LW*0.4); circ(g,sx+sw*0.42,sy-sw*0.03,sw*0.025,'#c0282a',0);
+  }
   rect(g,-4,G*0.75,W+8,H,'#9a6b45',LW);
   for (let x=0;x<W;x+=40) line(g,x,G*0.75,x-20,H,'#8a5d3a',1.2);
   const ex=W*0.17, ey=G*0.96, eu=Math.min(G*0.36,W*0.32);
+  if (!art.surroundPass){
   /* The hanging heads above Sir Roger: shown from a distance as pale shapes on wires (the faces are the artist's, so they aren't drawn). */
   for (let k=0;k<11;k++){ const hx=ex+eu*(-0.75+k*0.16)+((k*37)%7-3)*eu*0.02, hy=G*(0.26+((k*53)%9)/9*0.2), hr=eu*(0.075+((k*29)%4)*0.01);
     line(g,hx,0,hx,hy-hr*1.2,'#6b6355',1); ell(g,hx,hy,hr*0.85,hr*1.15,['#efe7d6','#e6dccb','#f4efe4'][k%3],LW*0.5); }
@@ -1270,6 +1280,7 @@ DRAW.kghall = function(g,W,H,G){
   circ(g,ex+eu*0.42,ey-eu*0.66,eu*0.2,'#8f8f8f',LW*0.8);
   poly(g,[[ex+eu*0.5,ey-eu*0.58],[ex+eu*0.62,ey-eu*0.3],[ex+eu*0.56,ey-eu*0.1],[ex+eu*0.5,ey-eu*0.3]],'#8f8f8f',LW*0.6);
   ell(g,ex+eu*0.3,ey-eu*0.7,eu*0.14,eu*0.18,'#7d7d7d',LW*0.6);
+  }
   rect(g,ex-eu*0.65,ey,eu*1.3,eu*0.06,P.woodD,LW*0.6);
   /* An empty plinth in the corner, waiting. Once you've left the cone here, it's on it. */
   { const px=W*0.84, pw=G*0.1, pt=ey-G*0.14; rect(g,px-pw/2-3,pt-G*0.012,pw+6,G*0.012,'#e2dccb',LW*0.6); rect(g,px-pw/2,pt,pw,ey-pt,'#f1ece0',LW*0.7); rect(g,px-pw/2-4,ey-G*0.012,pw+8,G*0.012,'#e2dccb',LW*0.6);
@@ -2052,13 +2063,59 @@ const ANIM = {
 };
 
 function artInit(){
-  art.cv=document.getElementById('scene'); art.ctx=art.cv.getContext('2d');
+  art.cv=document.getElementById('scene'); art.ctx=art.cv.getContext('2d'); art.sv=document.getElementById('surround');
   addEventListener('resize', ()=>{ artResize(); art.sig=''; sceneUpdate(); });
   artResize();
   for (let i=0;i<220;i++) art.drops.push({x:Math.random(), y:Math.random(), v:0.6+Math.random()*0.6});
   requestAnimationFrame(frame);
 }
-function artResize(){ art.dpr=Math.min(window.devicePixelRatio||1,2); art.W=window.innerWidth; art.H=window.innerHeight; art.cv.width=Math.round(art.W*art.dpr); art.cv.height=Math.round(art.H*art.dpr); LW=Math.max(2,Math.min(art.W,art.H)/240); }
+/* On a wide screen the picture keeps the proportions it was drawn for: it's drawn in a centred column (the stage),
+   and the rest of the screen shows the same place, wider, dimmed and softened behind it (the surround). */
+function stageWidth(vw, vh){ return (vw >= 900 && vw/vh > 1.05) ? Math.round(Math.min(vw-160, 900, Math.max(720, vh*0.82))) : vw; }
+function artResize(){
+  art.dpr=Math.min(window.devicePixelRatio||1,2); art.VW=window.innerWidth; art.H=window.innerHeight;
+  art.W=stageWidth(art.VW, art.H); art.staged = art.W < art.VW; art.left=Math.round((art.VW-art.W)/2);
+  art.cv.width=Math.round(art.W*art.dpr); art.cv.height=Math.round(art.H*art.dpr);
+  art.cv.style.left=art.left+'px'; art.cv.style.width=art.W+'px';
+  document.body.classList.toggle('staged', art.staged);
+  if (art.sv){ art.sv.width=Math.round(art.VW*Math.min(art.dpr,1)); art.sv.height=Math.round(art.H*Math.min(art.dpr,1)); }
+  LW=Math.max(2,Math.min(art.W,art.H)/240);
+}
+/* The surround: the scene drawn across the whole screen. Drawn first, so the stage's own drawing has the last say
+   over anything the scene remembers for its animation (art.meta). */
+function drawSurround(key){
+  if (!art.sv) return; const sc=art.sv.getContext('2d');
+  sc.setTransform(1,0,0,1,0,0); sc.clearRect(0,0,art.sv.width,art.sv.height);
+  if (!art.staged) return;
+  const k=art.sv.width/art.VW; sc.setTransform(k,0,0,k,0,0); sc.lineJoin='round'; sc.lineCap='round';
+  const keepLW=LW; LW=Math.max(2,Math.min(art.VW,art.H)/240);
+  art.surroundPass = true;
+  try { (SURROUND[key]||DRAW[key]||DRAW.city)(sc,art.VW,art.H,art.G); } catch(e){}
+  art.surroundPass = false;
+  LW=keepLW;
+}
+/* Places whose own picture has things in it that should only appear once (a poster, a telly, a named pub):
+   their surround is the room or street itself, without them. Everywhere else the surround is the scene, drawn
+   wide, with its one-off landmarks left out (see art.surroundPass in the scenes). */
+const SURROUND = {
+  flat(g,W,H,G){   // the wallpaper, the skirting and the carpet, all the way round
+    const floorY=G-G*0.1;
+    g.fillStyle=g.createPattern(tile70(Math.max(70,Math.min(W,H)*0.17)),'repeat'); g.fillRect(0,0,W,floorY);
+    rect(g,-4,floorY,W+8,H-floorY+4,'#7a4a2a',0);
+    const r=rng(4); g.fillStyle='#9a5d33'; for(let i=0;i<600;i++){ g.fillRect(r()*W,floorY+r()*(H-floorY),3,3); }
+    rect(g,-4,floorY-G*0.03,W+8,G*0.03,P.cream);
+  },
+  bar(g,W,H,G){    // panelled wall, shelves of bottles the length of the room, the bar top
+    rect(g,-4,-4,W+8,H+8,P.wood,0);
+    g.strokeStyle=shade(P.wood,0.25); g.lineWidth=2; for (let x=0;x<W;x+=Math.max(60,W*0.1)) g.strokeRect(x+6,G*0.56,Math.max(60,W*0.1)-12,G*0.1);
+    const gy=G*0.14, gh=G*0.4, r=rng(78), bc=['#2f6b3a','#7a2a1f','#c79a3a','#3b4f7a','#e3d3a8','#5b2a4a'];
+    rect(g,-4,gy,W+8,gh,'#76847e',LW);
+    for (let k=0;k<3;k++){ const sy=gy+gh*(0.33+k*0.32); rect(g,-4,sy,W+8,G*0.015,P.woodD,LW*0.5);
+      let x=4; while (x<W-14){ const bw=9+r()*7, bh=gh*(0.16+r()*0.08), col=bc[Math.floor(r()*bc.length)];
+        rect(g,x,sy-bh,bw,bh,col,LW*0.45); rect(g,x+bw*0.3,sy-bh-bh*0.25,bw*0.4,bh*0.25,col,LW*0.45); x+=bw+5; } }
+    rect(g,-4,G*0.66,W+8,G*0.05,P.woodD,LW); rect(g,-4,G*0.71,W+8,H,'#5a341f',LW); line(g,0,G*0.92,W,G*0.92,P.brass,LW*1.4);
+  }
+};
 function focusG(){
   const H=art.H, el=document.querySelector('.window');
   if (!el) return H*0.6;
@@ -2090,6 +2147,7 @@ function sceneUpdate(){
   if (sig!==art.sig){
     const changed = key!==art.key;
     if (changed && art.off){ art.prev=art.off; art.fade=performance.now(); }
+    drawSurround(key);
     art.off=artBuild(key); art.key=key; art.sig=sig;
   }
   art.outdoor = OUTDOOR.has(key);
