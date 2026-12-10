@@ -1944,12 +1944,11 @@ function trainStrip(m){
 }
 /* The man across the aisle. His head rises in front of the window, so the animation redraws him after the view. */
 function trainMan(g,mx,sy,mh){
-  /* sitting: legs from the seat down to the floor, then his body from the seat up */
-  for (const d of [-1,1]){ rect(g,mx+d*mh*0.075-mh*0.065,sy-mh*0.25,mh*0.13,mh*0.24,'#3b3f47',LW*0.7); ell(g,mx+d*mh*0.08,sy-mh*0.005,mh*0.085,mh*0.03,'#1e1a17',LW*0.5); }
-  rect(g,mx-mh*0.17,sy-mh*0.48,mh*0.34,mh*0.26,sunny()?P.skin:'#7b5a3a',LW*0.8);
+  /* he sits across the table from you: you see him from the table up, and the table hides the rest */
+  rect(g,mx-mh*0.17,sy-mh*0.48,mh*0.34,mh*0.44,sunny()?P.skin:'#7b5a3a',LW*0.8);
   circ(g,mx,sy-mh*0.62,mh*0.13,P.skin,LW*0.8);
   g.beginPath(); g.arc(mx,sy-mh*0.64,mh*0.135,Math.PI*1.05,Math.PI*1.95); g.fillStyle='#9a9a9a'; g.fill(); g.lineWidth=LW*0.6; g.strokeStyle=P.ink; g.stroke();
-  rrect(g,mx-mh*0.15,sy-mh*0.27,mh*0.2,mh*0.08,3,'rgba(235,240,240,0.85)');   // the packet on his knee
+  rrect(g,mx-mh*0.16,sy-mh*0.02,mh*0.22,mh*0.07,3,'rgba(235,240,240,0.9)');   // the empty packet on the table
 }
 function animTrain(c,W,H,ts){
   const m=art.meta.train; if (!m) return;
