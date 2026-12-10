@@ -879,9 +879,9 @@ function ending(kind, extra){
   if (kind==='nomans'){
     e.tag='Game over · Tradeston'; e.title="No Man's Land";
     e.text.push("You cross the river on the squiggly bridge, take one wrong turn under the motorway, and Glasgow stops making sense. Warehouses. A tyre place. A car wash with nobody washing any cars. Every street looks like the one you just left.",
-      "A man in a hi-vis vest standing at a roller door looks you up and down and says, \"You the new boy?\" It's easier to say yes.",
+      "A man in a hi-vis vest standing at a roller door looks you up and down and says, \"You the new start?\" It's easier to say yes.",
       "Three months later you're still there, five days a week, selling tellies, perfume and two hundred left-footed trainers to people who don't ask questions. All of it fell off the back of a lorry. Nobody has ever seen the lorry.",
-      "Gran thinks you've gone to Australia. Uncle Gerry knows exactly where you are. He comes in every Thursday and buys a telly.");
+      "Gran and Uncle Gerry think you've finally gone on that interrailing trip you were always banging on about. Gran tells everyone at the church you're in Prague.");
   }
   if (kind==='bedrot'){
     e.tag='Game over · Bed'; e.title='Back in Yer Scratcher';
